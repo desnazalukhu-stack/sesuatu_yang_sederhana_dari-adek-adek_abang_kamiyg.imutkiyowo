@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Abang Sa'a 🎉</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+    font-family:Georgia,serif;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.container{
+    width:95%;
+    max-width:800px;
+    background:white;
+    border-radius:30px;
+    overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);
+}
+
+.header{
+    background:linear-gradient(135deg,#f093fb,#f5576c);
+    color:white;
+    text-align:center;
+    padding:40px 20px;
+}
+
+.header h1{animation:bounce 2s infinite}
+.age{font-size:4em;color:#ffe600;font-weight:bold}
+
+/* ===== CAKE & CANDLE ===== */
+.cake-area{
+    text-align:center;
+    padding:40px 20px;
+}
+
+.cake{
+    font-size:6em;
+}
+
+.candle{
+    font-size:3em;
+    margin-top:-30px;
+    animation:flicker .2s infinite;
+}
+
+.candle.off{
+    animation:none;
+    opacity:.3;
+}
+
+.blow-text{
+    margin-top:20px;
+    font-size:1.3em;
+    color:#f5576c;
+    animation:pulse 2s infinite;
+}
+
+.blow-success{
+    display:none;
+    font-size:1.6em;
+    color:#667eea;
+    font-weight:bold;
+    margin-top:20px;
+}
+
+/* ===== MESSAGE ===== */
+.message{
+    padding:30px;
+    text-align:center;
+    line-height:1.8;
+}
+
+.final-wish{
+    font-size:1.8em;
+    color:#f5576c;
+    animation:pulse 2s infinite;
+}
+
+/* ===== FULLSCREEN HINT ===== */
+.fullscreen-hint{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.85);
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    font-size:1.4em;
+    z-index:9999;
+}
+
+/* ===== MUSIC ===== */
+.music-controls{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    z-index:1000;
+}
+
+.music-btn{
+    width:70px;
+    height:70px;
+    border-radius:50%;
+    border:none;
+    font-size:28px;
+    background:#f5576c;
+    color:white;
+    cursor:pointer;
+}
+
+/* ===== CONFETTI ===== */
+.confetti{
+    position:fixed;
+    width:10px;
+    height:10px;
+    animation:fall 3s linear infinite;
+}
+
+/* ===== ANIM ===== */
+@keyframes bounce{50%{transform:translateY(-10px)}}
+@keyframes pulse{50%{transform:scale(1.05)}}
+@keyframes flicker{
+    0%{transform:rotate(-2deg)}
+    50%{transform:rotate(2deg)}
+}
+@keyframes fall{
+    to{transform:translateY(100vh) rotate(360deg);opacity:0}
+}
+</style>
+</head>
+
+<body>
+
+<div class="fullscreen-hint" id="fullscreenHint">
+    👆 Tap layar lalu tiup lilinnya 🎂
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>SELAMAT ULANG TAHUN</h1>
+        <div class="age">22</div>
+        <p>Abang Sa'a Kami 💖</p>
+    </div>
+
+    <div class="cake-area">
+        <div class="cake">🎂</div>
+        <div class="candle" id="candle">🕯️</div>
+        <div class="blow-text" id="blowText">Tiup lilinnya yaa 😙💨</div>
+        <div class="blow-success" id="blowSuccess">
+            🎉 Yeay! Doanya terkabul! 🎉
+        </div>
+    </div>
+
+    <div class="message">
+        Terima kasih sudah kuat dan hebat sampai hari ini.  
+        Semoga panjang umur, sehat selalu, dan selalu jadi berkat ❤️
+
+        <div class="final-wish">
+            🎉 HAPPY BIRTHDAY ABANG SA'A 🎉
+        </div>
+    </div>
+</div>
+
+<div class="music-controls">
+    <button class="music-btn" id="musicBtn">🎵</button>
+</div>
+
+<audio id="music" loop>
+<source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_6b5c2f0b03.mp3">
+</audio>
+
+<script>
+const music=document.getElementById("music");
+const musicBtn=document.getElementById("musicBtn");
+const fullscreenHint=document.getElementById("fullscreenHint");
+const candle=document.getElementById("candle");
+const blowText=document.getElementById("blowText");
+const blowSuccess=document.getElementById("blowSuccess");
+
+let playing=false;
+let blown=false;
+
+// MUSIC
+music.volume=.7;
+musicBtn.onclick=()=>{
+    if(playing){music.pause();musicBtn.textContent="🎵";}
+    else{music.play();musicBtn.textContent="🎶";}
+    playing=!playing;
+};
+
+// FULLSCREEN + MIC
+document.addEventListener("touchstart",async()=>{
+    document.documentElement.requestFullscreen?.();
+    music.play(); playing=true; musicBtn.textContent="🎶";
+    fullscreenHint.style.display="none";
+
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const ctx=new AudioContext();
+    const mic=ctx.createMediaStreamSource(stream);
+    const analyser=ctx.createAnalyser();
+    mic.connect(analyser);
+    analyser.fftSize=256;
+    const data=new Uint8Array(analyser.frequencyBinCount);
+
+    function detectBlow(){
+        if(blown) return;
+        analyser.getByteFrequencyData(data);
+        let volume=data.reduce((a,b)=>a+b)/data.length;
+        if(volume>50){
+            blown=true;
+            candle.classList.add("off");
+            blowText.style.display="none";
+            blowSuccess.style.display="block";
+            for(let i=0;i<80;i++) setTimeout(confetti,i*20);
+        }
+        requestAnimationFrame(detectBlow);
+    }
+    detectBlow();
+},{once:true});
+
+// CONFETTI
+function confetti(){
+    const c=document.createElement("div");
+    c.className="confetti";
+    c.style.left=Math.random()*100+"%";
+    c.style.background=["#ff6b6b","#4ecdc4","#ffe66d","#a8e6cf","#ffd3b6"][Math.floor(Math.random()*5)];
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),4000);
+}
+</script>
+
+</body>
+</html>
